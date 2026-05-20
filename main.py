@@ -8,7 +8,7 @@ from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 from pydantic import BaseModel
 from typing import Optional
 
-app = FastAPI(title="PasteVault", version="1.0.0")
+app = FastAPI(title="PasteVault", version="2.0.0")
 DB = Path(__file__).parent / "pastevault.db"
 
 def get_db():
@@ -124,97 +124,266 @@ HTML = r"""<!DOCTYPE html>
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PasteVault</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📋</text></svg>">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark-dimmed.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-:root{--bg:#0c1222;--surface:#141b2d;--card:#1a2236;--border:#1e293b;--text:#e2e8f0;--muted:#64748b;--accent:#3b82f6;--accent2:#8b5cf6;--green:#10b981;--red:#ef4444;--orange:#f59e0b;--grad:linear-gradient(135deg,#3b82f6,#8b5cf6)}
-body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh}
-a{color:var(--accent);text-decoration:none}
-.container{max-width:900px;margin:0 auto;padding:0 1.5rem}
-.nav{background:var(--surface);border-bottom:1px solid var(--border);padding:1rem 0;position:sticky;top:0;z-index:100}
+:root{
+  --bg:#050a18;--surface:rgba(12,18,40,0.7);--card:rgba(16,24,48,0.65);
+  --glass:rgba(255,255,255,0.03);--glass-border:rgba(255,255,255,0.06);
+  --text:#e8ecf4;--muted:#5a6a8a;--accent:#6c8cff;--accent2:#a78bfa;
+  --green:#34d399;--red:#f87171;--orange:#fbbf24;
+  --grad:linear-gradient(135deg,#6c8cff 0%,#a78bfa 50%,#f472b6 100%);
+  --grad-subtle:linear-gradient(135deg,rgba(108,140,255,0.15),rgba(167,139,250,0.08));
+  --glow:0 0 60px rgba(108,140,255,0.08);
+}
+@keyframes float{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-20px) rotate(2deg)}}
+@keyframes pulse{0%,100%{opacity:.4}50%{opacity:.8}}
+@keyframes slideUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+@keyframes orbMove{0%{transform:translate(0,0) scale(1)}33%{transform:translate(30px,-50px) scale(1.1)}66%{transform:translate(-20px,20px) scale(0.9)}100%{transform:translate(0,0) scale(1)}}
+@keyframes glowPulse{0%,100%{box-shadow:0 0 20px rgba(108,140,255,0.1)}50%{box-shadow:0 0 40px rgba(108,140,255,0.2)}}
+
+body{
+  background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;
+  min-height:100vh;overflow-x:hidden;position:relative;
+}
+body::before{
+  content:'';position:fixed;inset:0;z-index:0;
+  background:radial-gradient(ellipse 80% 50% at 50% -20%,rgba(108,140,255,0.08),transparent),
+             radial-gradient(ellipse 60% 40% at 80% 100%,rgba(167,139,250,0.05),transparent);
+}
+.orb{position:fixed;border-radius:50%;filter:blur(80px);z-index:0;animation:orbMove 20s ease-in-out infinite;pointer-events:none}
+.orb-1{width:400px;height:400px;background:rgba(108,140,255,0.06);top:-100px;left:20%;animation-delay:0s}
+.orb-2{width:300px;height:300px;background:rgba(167,139,250,0.05);bottom:-50px;right:10%;animation-delay:-7s}
+.orb-3{width:250px;height:250px;background:rgba(244,114,182,0.04);top:40%;left:60%;animation-delay:-14s}
+.grid-bg{position:fixed;inset:0;z-index:0;opacity:0.025;
+  background-image:linear-gradient(rgba(255,255,255,0.1) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.1) 1px,transparent 1px);
+  background-size:60px 60px;pointer-events:none}
+
+a{color:var(--accent);text-decoration:none;transition:color .2s}
+a:hover{color:var(--accent2)}
+.container{max-width:920px;margin:0 auto;padding:0 1.5rem;position:relative;z-index:1}
+
+/* Nav */
+.nav{padding:1.2rem 0;position:sticky;top:0;z-index:100;
+  background:rgba(5,10,24,0.6);backdrop-filter:blur(20px) saturate(1.4);
+  border-bottom:1px solid var(--glass-border);transition:all .3s}
 .nav-inner{display:flex;align-items:center;justify-content:space-between}
-.logo{display:flex;align-items:center;gap:.6rem;font-size:1.3rem;font-weight:700}
-.logo-icon{width:32px;height:32px;background:var(--grad);border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 2px 8px rgba(59,130,246,.3);transition:transform .2s,box-shadow .2s}
-.logo-icon:hover{transform:scale(1.08);box-shadow:0 4px 14px rgba(139,92,246,.4)}
-.logo span{background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-.02em}
-.btn{background:var(--grad);color:#fff;border:none;border-radius:8px;padding:.55rem 1.2rem;font-size:.85rem;font-weight:600;cursor:pointer;transition:transform .15s,box-shadow .2s;box-shadow:0 2px 8px rgba(59,130,246,.25)}
-.btn:hover{transform:translateY(-2px);box-shadow:0 4px 16px rgba(59,130,246,.35)}.btn:active{transform:scale(.97)}
-.btn-ghost{background:var(--card);border:1px solid var(--border);color:var(--muted);border-radius:8px;padding:.55rem 1rem;font-size:.85rem;cursor:pointer;transition:all .25s cubic-bezier(.4,0,.2,1)}
-.btn-ghost:hover{border-color:var(--accent);color:var(--text);background:rgba(59,130,246,.08);transform:translateY(-1px)}
-.btn-sm{padding:.35rem .7rem;font-size:.8rem;border-radius:6px}
-.btn-red{background:rgba(239,68,68,.15);color:var(--red);border:1px solid rgba(239,68,68,.2)}
-.btn-red:hover{background:rgba(239,68,68,.25)}
-.main{padding:2rem 0}
-h1{font-size:1.5rem;margin-bottom:.5rem}
-.subtitle{color:var(--muted);margin-bottom:1.5rem}
+.logo{display:flex;align-items:center;gap:.7rem;font-size:1.3rem;font-weight:700;cursor:default}
+.logo-icon{
+  width:36px;height:36px;background:var(--grad);border-radius:10px;
+  display:flex;align-items:center;justify-content:center;color:#fff;
+  box-shadow:0 4px 16px rgba(108,140,255,0.3),inset 0 1px 0 rgba(255,255,255,0.2);
+  transition:transform .3s cubic-bezier(.34,1.56,.64,1),box-shadow .3s;
+}
+.logo-icon:hover{transform:scale(1.1) rotate(-3deg);box-shadow:0 6px 24px rgba(108,140,255,0.4),inset 0 1px 0 rgba(255,255,255,0.2)}
+.logo span{background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-.03em;font-weight:800}
+.logo .ver{font-size:.6rem;font-weight:500;background:var(--glass);-webkit-background-clip:unset;-webkit-text-fill-color:var(--muted);border:1px solid var(--glass-border);border-radius:4px;padding:2px 6px;margin-left:2px}
+
+/* Buttons */
+.btn{
+  background:var(--grad);color:#fff;border:none;border-radius:10px;
+  padding:.6rem 1.3rem;font-size:.85rem;font-weight:600;cursor:pointer;
+  transition:all .25s cubic-bezier(.34,1.56,.64,1);
+  box-shadow:0 4px 16px rgba(108,140,255,0.25),inset 0 1px 0 rgba(255,255,255,0.15);
+  position:relative;overflow:hidden;
+}
+.btn::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.1),transparent);transform:translateX(-100%);transition:transform .5s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(108,140,255,0.35),inset 0 1px 0 rgba(255,255,255,0.15)}.btn:hover::before{transform:translateX(100%)}
+.btn:active{transform:scale(.97) translateY(0)}
+
+.btn-ghost{
+  background:var(--glass);border:1px solid var(--glass-border);color:var(--muted);
+  border-radius:10px;padding:.55rem 1rem;font-size:.82rem;cursor:pointer;
+  transition:all .3s cubic-bezier(.4,0,.2,1);backdrop-filter:blur(8px);
+}
+.btn-ghost:hover{border-color:rgba(108,140,255,0.3);color:var(--text);background:rgba(108,140,255,0.08);transform:translateY(-1px);box-shadow:0 4px 12px rgba(108,140,255,0.08)}
+.btn-sm{padding:.4rem .8rem;font-size:.78rem;border-radius:8px}
+.btn-red{background:rgba(248,113,113,0.1);color:var(--red);border:1px solid rgba(248,113,113,0.15)}
+.btn-red:hover{background:rgba(248,113,113,0.2);border-color:rgba(248,113,113,0.3)}
+
+.main{padding:2.5rem 0}
+h1{font-size:1.6rem;font-weight:700;letter-spacing:-.02em}
+.subtitle{color:var(--muted);margin-bottom:1.5rem;font-size:.9rem}
 
 /* Editor */
-.editor{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:1.5rem;box-shadow:0 4px 24px rgba(0,0,0,.25),0 1px 4px rgba(0,0,0,.15);transition:box-shadow .3s}
-.editor:focus-within{box-shadow:0 4px 24px rgba(59,130,246,.15),0 1px 4px rgba(0,0,0,.15)}
-.editor-header{display:flex;align-items:center;gap:.75rem;padding:.75rem 1rem;border-bottom:1px solid var(--border);flex-wrap:wrap;background:rgba(0,0,0,.12)}
-.editor-header input{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:.4rem .7rem;color:var(--text);font-size:.85rem;outline:none;flex:1;min-width:150px;transition:border-color .2s,box-shadow .2s}
-.editor-header input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(59,130,246,.15)}
-.editor-header select{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:.4rem .7rem;color:var(--text);font-size:.85rem;outline:none;transition:border-color .2s}
-.editor-header select:focus{border-color:var(--accent)}
-.editor textarea{width:100%;min-height:250px;background:var(--surface);border:none;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:.9rem;padding:1rem;resize:vertical;outline:none;line-height:1.6;transition:background .2s}
-.editor textarea:focus{background:rgba(26,34,54,.9)}
-.editor-footer{display:flex;align-items:center;gap:.75rem;padding:.75rem 1rem;border-top:1px solid var(--border);flex-wrap:wrap;background:rgba(0,0,0,.08)}
-.paste-opt{display:flex;align-items:center;gap:.4rem;font-size:.8rem;color:var(--muted)}
-.paste-opt select,.paste-opt input{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:.3rem .5rem;color:var(--text);font-size:.8rem;outline:none}
-.paste-opt input[type=checkbox]{width:auto}
-.paste-opt input[type=password]{width:120px}
+.editor{
+  background:var(--card);border:1px solid var(--glass-border);border-radius:16px;
+  overflow:hidden;margin-bottom:1.5rem;
+  box-shadow:var(--glow),0 8px 32px rgba(0,0,0,0.3);
+  backdrop-filter:blur(12px);
+  transition:all .4s cubic-bezier(.4,0,.2,1);animation:slideUp .5s ease;
+}
+.editor:focus-within{
+  border-color:rgba(108,140,255,0.2);
+  box-shadow:0 0 80px rgba(108,140,255,0.1),0 8px 32px rgba(0,0,0,0.3);
+}
+.editor-header{
+  display:flex;align-items:center;gap:.75rem;padding:.8rem 1.1rem;
+  border-bottom:1px solid var(--glass-border);flex-wrap:wrap;
+  background:rgba(0,0,0,0.15);
+}
+.editor-header input,.editor-header select{
+  background:rgba(0,0,0,0.25);border:1px solid var(--glass-border);border-radius:8px;
+  padding:.45rem .8rem;color:var(--text);font-size:.85rem;outline:none;
+  transition:all .25s;backdrop-filter:blur(4px);
+}
+.editor-header input{flex:1;min-width:150px}
+.editor-header input:focus,.editor-header select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(108,140,255,0.1)}
+.editor-header select{cursor:pointer}
+.editor textarea{
+  width:100%;min-height:280px;background:rgba(0,0,0,0.15);border:none;color:var(--text);
+  font-family:'JetBrains Mono',monospace;font-size:.88rem;padding:1.2rem;
+  resize:vertical;outline:none;line-height:1.7;transition:background .3s;
+}
+.editor textarea::placeholder{color:rgba(90,106,138,0.6)}
+.editor textarea:focus{background:rgba(0,0,0,0.2)}
+.editor-footer{
+  display:flex;align-items:center;gap:.85rem;padding:.8rem 1.1rem;
+  border-top:1px solid var(--glass-border);flex-wrap:wrap;
+  background:rgba(0,0,0,0.1);
+}
+.paste-opt{display:flex;align-items:center;gap:.45rem;font-size:.8rem;color:var(--muted)}
+.paste-opt select,.paste-opt input{
+  background:rgba(0,0,0,0.25);border:1px solid var(--glass-border);border-radius:8px;
+  padding:.35rem .6rem;color:var(--text);font-size:.8rem;outline:none;
+  transition:border-color .2s;backdrop-filter:blur(4px);
+}
+.paste-opt input:focus,.paste-opt select:focus{border-color:var(--accent)}
+.paste-opt input[type=checkbox]{width:auto;accent-color:var(--accent)}
+.paste-opt input[type=password]{width:130px}
+.paste-opt label{cursor:pointer;display:flex;align-items:center;gap:.3rem}
 
 /* Paste list */
-.list-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}
-.paste-list{display:flex;flex-direction:column;gap:.5rem}
-.paste-item{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;display:flex;align-items:center;gap:1rem;transition:all .25s cubic-bezier(.4,0,.2,1);box-shadow:0 1px 4px rgba(0,0,0,.15)}
-.paste-item:hover{border-color:var(--accent);box-shadow:0 4px 16px rgba(59,130,246,.1);transform:translateY(-1px)}
-.paste-icon{width:32px;height:32px;background:var(--surface);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0;transition:background .2s}
-.paste-item:hover .paste-icon{background:rgba(59,130,246,.1)}
+.list-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem}
+.paste-list{display:flex;flex-direction:column;gap:.6rem}
+.paste-item{
+  background:var(--card);border:1px solid var(--glass-border);border-radius:12px;
+  padding:.9rem 1.1rem;display:flex;align-items:center;gap:1rem;
+  transition:all .3s cubic-bezier(.4,0,.2,1);
+  box-shadow:0 2px 8px rgba(0,0,0,0.15);backdrop-filter:blur(8px);
+  animation:slideUp .4s ease;animation-fill-mode:both;
+}
+.paste-item:nth-child(1){animation-delay:.05s}
+.paste-item:nth-child(2){animation-delay:.1s}
+.paste-item:nth-child(3){animation-delay:.15s}
+.paste-item:nth-child(4){animation-delay:.2s}
+.paste-item:nth-child(5){animation-delay:.25s}
+.paste-item:hover{
+  border-color:rgba(108,140,255,0.2);
+  box-shadow:0 8px 24px rgba(108,140,255,0.08),0 2px 8px rgba(0,0,0,0.15);
+  transform:translateY(-2px);
+}
+.paste-icon{
+  width:36px;height:36px;background:var(--grad-subtle);border:1px solid var(--glass-border);
+  border-radius:10px;display:flex;align-items:center;justify-content:center;
+  font-size:.95rem;flex-shrink:0;transition:all .3s;
+}
+.paste-item:hover .paste-icon{
+  background:rgba(108,140,255,0.12);border-color:rgba(108,140,255,0.2);
+  box-shadow:0 0 16px rgba(108,140,255,0.1);
+}
 .paste-info{flex:1;min-width:0}
-.paste-info-title{font-weight:600;font-size:.9rem}
-.paste-info-meta{color:var(--muted);font-size:.75rem;display:flex;gap:.75rem;margin-top:.2rem}
+.paste-info-title{font-weight:600;font-size:.92rem;letter-spacing:-.01em}
+.paste-info-meta{color:var(--muted);font-size:.75rem;display:flex;gap:.8rem;margin-top:.25rem;flex-wrap:wrap}
+.paste-info-meta span{display:flex;align-items:center;gap:.2rem}
 .paste-actions{display:flex;gap:.4rem;align-items:center}
 
 /* View */
-.view-wrap{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.25),0 1px 4px rgba(0,0,0,.15)}
-.view-header{display:flex;align-items:center;justify-content:space-between;padding:.75rem 1rem;border-bottom:1px solid var(--border);background:rgba(0,0,0,.12)}
-.view-header h2{font-size:1rem;font-weight:600}
-.view-meta{color:var(--muted);font-size:.8rem}
-pre{margin:0;padding:1rem 1.2rem;overflow-x:auto;background:var(--surface);line-height:1.6}
-pre code{font-family:'JetBrains Mono',monospace;font-size:.85rem;line-height:1.6}
+.view-wrap{
+  background:var(--card);border:1px solid var(--glass-border);border-radius:16px;
+  overflow:hidden;box-shadow:var(--glow),0 8px 32px rgba(0,0,0,0.3);
+  backdrop-filter:blur(12px);animation:slideUp .4s ease;
+}
+.view-header{
+  display:flex;align-items:center;justify-content:space-between;padding:.85rem 1.1rem;
+  border-bottom:1px solid var(--glass-border);background:rgba(0,0,0,0.12);
+}
+.view-header h2{font-size:1rem;font-weight:600;letter-spacing:-.01em}
+.view-meta{color:var(--muted);font-size:.78rem;display:flex;gap:.6rem;margin-top:.2rem}
+pre{margin:0;padding:1.2rem 1.4rem;overflow-x:auto;background:rgba(0,0,0,0.15);line-height:1.7}
+pre code{font-family:'JetBrains Mono',monospace;font-size:.85rem;line-height:1.7}
 
 /* Password */
-.pw-prompt{text-align:center;padding:3rem}
-.pw-prompt h3{margin-bottom:1rem}
-.pw-prompt input{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.6rem 1rem;color:var(--text);font-size:.9rem;outline:none;width:200px;transition:border-color .2s,box-shadow .2s}
-.pw-prompt input:focus{border-color:var(--accent)}
+.pw-prompt{
+  text-align:center;padding:4rem 2rem;
+  animation:slideUp .4s ease;
+}
+.pw-prompt h3{margin-bottom:1.2rem;font-weight:600}
+.pw-prompt .pw-icon{
+  width:64px;height:64px;background:var(--grad-subtle);border:1px solid var(--glass-border);
+  border-radius:20px;display:flex;align-items:center;justify-content:center;
+  font-size:1.8rem;margin:0 auto 1.5rem;
+  box-shadow:0 0 40px rgba(108,140,255,0.08);
+}
+.pw-prompt input{
+  background:rgba(0,0,0,0.25);border:1px solid var(--glass-border);border-radius:10px;
+  padding:.65rem 1.1rem;color:var(--text);font-size:.9rem;outline:none;
+  width:220px;transition:all .25s;backdrop-filter:blur(4px);
+}
+.pw-prompt input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(108,140,255,0.1)}
 
-.empty{text-align:center;padding:3rem;color:var(--muted)}
+.empty{text-align:center;padding:4rem 2rem;color:var(--muted);animation:fadeIn .5s}
+.empty-icon{font-size:3rem;margin-bottom:1rem;opacity:.5}
+.empty p{margin-top:.5rem;font-size:.85rem;opacity:.7}
 
 /* Toast */
-.toast{position:fixed;bottom:2rem;right:2rem;background:var(--green);color:#fff;padding:.7rem 1.2rem;border-radius:8px;font-size:.85rem;font-weight:500;opacity:0;transform:translateY(10px);transition:all .3s;z-index:999;box-shadow:0 4px 20px rgba(16,185,129,.3)}
-.toast.show{opacity:1;transform:translateY(0)}
-@media(max-width:640px){.editor textarea{min-height:150px}}
+.toast{
+  position:fixed;bottom:2rem;right:2rem;
+  background:linear-gradient(135deg,#059669,#34d399);color:#fff;
+  padding:.75rem 1.3rem;border-radius:12px;font-size:.85rem;font-weight:600;
+  opacity:0;transform:translateY(16px) scale(.95);
+  transition:all .35s cubic-bezier(.34,1.56,.64,1);z-index:999;
+  box-shadow:0 8px 32px rgba(52,211,153,0.25),inset 0 1px 0 rgba(255,255,255,0.15);
+}
+.toast.show{opacity:1;transform:translateY(0) scale(1)}
+
+/* Stat badges */
+.stat-badge{
+  display:inline-flex;align-items:center;gap:.3rem;
+  background:rgba(0,0,0,0.25);border:1px solid var(--glass-border);
+  border-radius:6px;padding:.15rem .5rem;font-size:.72rem;color:var(--muted);
+  backdrop-filter:blur(4px);
+}
+
+@media(max-width:640px){
+  .editor textarea{min-height:160px}
+  .paste-item{flex-wrap:wrap;gap:.75rem}
+  .paste-actions{width:100%;justify-content:flex-end}
+  .nav-inner{gap:.5rem}
+}
 </style>
 </head>
 <body>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+<div class="grid-bg"></div>
+
 <nav class="nav"><div class="container nav-inner">
-  <div class="logo"><div class="logo-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="logoGrad" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse"><stop stop-color="#60a5fa"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs><rect x="5" y="2" width="14" height="20" rx="2" stroke="url(#logoGrad)" stroke-width="2" fill="none"/><path d="M9 1h6a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="url(#logoGrad)"/><rect x="8" y="8" width="8" height="1.5" rx=".75" fill="url(#logoGrad)"/><rect x="8" y="12" width="5" height="1.5" rx=".75" fill="url(#logoGrad)"/><rect x="8" y="16" width="6" height="1.5" rx=".75" fill="url(#logoGrad)"/></svg></div><span>PasteVault</span></div>
+  <div class="logo">
+    <div class="logo-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="lg" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset="1" stop-color="rgba(255,255,255,0.7)"/></linearGradient></defs><rect x="5" y="2" width="14" height="20" rx="2.5" stroke="url(#lg)" stroke-width="2" fill="none"/><path d="M9 1h6a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="url(#lg)" opacity=".9"/><rect x="8" y="8" width="8" height="1.5" rx=".75" fill="url(#lg)" opacity=".8"/><rect x="8" y="12" width="5" height="1.5" rx=".75" fill="url(#lg)" opacity=".6"/><rect x="8" y="16" width="6" height="1.5" rx=".75" fill="url(#lg)" opacity=".5"/></svg></div>
+    <span>PasteVault</span>
+    <span class="ver">v2</span>
+  </div>
   <div style="display:flex;gap:.5rem">
-    <button class="btn-ghost" onclick="showView()">New Paste</button>
+    <button class="btn-ghost" onclick="showList()">Pastes</button>
+    <button class="btn" onclick="showView()">+ New</button>
   </div>
 </div></nav>
 <div class="container main" id="app"></div>
 <div class="toast" id="toast"></div>
 <script>
 const LANGS=['plaintext','javascript','python','html','css','json','bash','sql','typescript','java','go','rust','c','cpp','php','ruby','yaml','markdown','dockerfile','solidity','toml'];
+const LANG_ICONS={javascript:'⚡',python:'🐍',html:'🌐',css:'🎨',json:'📦',bash:'💻',sql:'🗃️',typescript:'🔷',java:'☕',go:'🦫',rust:'⚙️',c:'🔧',cpp:'🔧',php:'🐘',ruby:'💎',yaml:'📋',markdown:'📝',dockerfile:'🐳',solidity:'🔗',toml:'📄',plaintext:'📄'};
 let currentView='list';
 function api(u,o){return fetch(u,o).then(r=>r.json())}
-function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2000)}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500)}
+function langIcon(l){return LANG_ICONS[l]||'📄'}
 
 function render(){
   if(currentView==='list')renderList();
@@ -226,7 +395,7 @@ function renderCreate(){
   const langOpts=LANGS.map(l=>`<option value="${l}">${l}</option>`).join('');
   document.getElementById('app').innerHTML=`
     <h1>New Paste</h1>
-    <div class="subtitle">Create an encrypted, syntax-highlighted paste</div>
+    <div class="subtitle">Encrypted, syntax-highlighted, ephemeral</div>
     <div class="editor">
       <div class="editor-header">
         <input id="pTitle" placeholder="Paste title (optional)">
@@ -234,13 +403,14 @@ function renderCreate(){
       </div>
       <textarea id="pContent" placeholder="Paste your code or text here..."></textarea>
       <div class="editor-footer">
-        <div class="paste-opt">🔒 <input type="password" id="pPass" placeholder="Password (optional)"></div>
+        <div class="paste-opt">🔒 <input type="password" id="pPass" placeholder="Password"></div>
         <div class="paste-opt">⏰ <select id="pExpiry"><option value="never">Never</option><option value="1h">1 hour</option><option value="24h">24 hours</option><option value="7d">7 days</option><option value="30d">30 days</option></select></div>
-        <div class="paste-opt">🔥 <label><input type="checkbox" id="pBurn"> Burn after reading</label></div>
+        <div class="paste-opt"><label><input type="checkbox" id="pBurn"> 🔥 Burn after reading</label></div>
         <div style="flex:1"></div>
         <button class="btn" onclick="submitPaste()">Create Paste</button>
       </div>
     </div>`;
+  document.getElementById('pContent').focus();
 }
 
 async function submitPaste(){
@@ -248,23 +418,28 @@ async function submitPaste(){
   if(!content.trim()){alert('Content is required');return}
   const data={title:document.getElementById('pTitle').value,content,language:document.getElementById('pLang').value,password:document.getElementById('pPass').value,expiry:document.getElementById('pExpiry').value,burn_after_reading:document.getElementById('pBurn').checked};
   const res=await api('/api/paste',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
-  toast('Paste created!');
+  toast('✓ Paste created');
   showView(res.id);
 }
 
 async function renderList(){
   const pastes=await api('/api/pastes');
-  let html=`<div class="list-header"><div><h1>Recent Pastes</h1><div class="subtitle">${pastes.length} paste${pastes.length!==1?'s':''}</div></div><button class="btn" onclick="showView()">+ New Paste</button></div>`;
-  if(!pastes.length){html+='<div class="empty">📋 No pastes yet. Create one!</div>'}
-  else{html+='<div class="paste-list">'+pastes.map(p=>`<div class="paste-item">
-    <div class="paste-icon">📄</div>
+  let html=`<div class="list-header"><div><h1>Recent Pastes</h1><div class="subtitle">${pastes.length} paste${pastes.length!==1?'s':''} stored securely</div></div><button class="btn" onclick="showView()">+ New Paste</button></div>`;
+  if(!pastes.length){html+='<div class="empty"><div class="empty-icon">🔐</div><h3>No pastes yet</h3><p>Create your first encrypted paste</p></div>'}
+  else{html+='<div class="paste-list">'+pastes.map((p,i)=>`<div class="paste-item" style="animation-delay:${i*0.04}s">
+    <div class="paste-icon">${langIcon(p.language)}</div>
     <div class="paste-info">
       <div class="paste-info-title">${esc(p.title||'Untitled')}</div>
-      <div class="paste-info-meta"><span>${p.language}</span><span>${p.view_count} views</span><span>${fmtTime(p.created_at)}</span>${p.burn_after?'<span>🔥</span>':''}</div>
+      <div class="paste-info-meta">
+        <span class="stat-badge">${p.language}</span>
+        <span class="stat-badge">👁 ${p.view_count}</span>
+        <span>${fmtTime(p.created_at)}</span>
+        ${p.burn_after?'<span class="stat-badge" style="color:var(--orange)">🔥 burn</span>':''}
+      </div>
     </div>
     <div class="paste-actions">
       <button class="btn-ghost btn-sm" onclick="showView('${p.id}')">View</button>
-      <button class="btn-ghost btn-sm" onclick="copyRaw('${p.id}')">Raw</button>
+      <button class="btn-ghost btn-sm" onclick="copyRaw('${p.id}')">Copy</button>
       <button class="btn-ghost btn-sm btn-red" onclick="deletePaste('${p.id}')">✕</button>
     </div>
   </div>`).join('')+'</div>'}
@@ -275,13 +450,27 @@ async function renderViewPage(){
   const pid=window._viewPid;
   if(!pid){renderCreate();return}
   const meta=await api(`/api/paste/${pid}`);
-  if(meta.detail){document.getElementById('app').innerHTML=`<div class="pw-prompt"><h3>🔒 This paste is password protected</h3><div style="margin-top:1rem"><input id="pwInput" type="password" placeholder="Enter password" onkeydown="if(event.key==='Enter')verifyPw('${pid}')"></div><div style="margin-top:1rem"><button class="btn" onclick="verifyPw('${pid}')">Unlock</button></div></div>`;return}
+  if(meta.detail){
+    document.getElementById('app').innerHTML=`<div class="pw-prompt">
+      <div class="pw-icon">🔒</div>
+      <h3>Password Protected</h3>
+      <p class="subtitle">Enter the password to unlock this paste</p>
+      <div style="margin-top:1.5rem"><input id="pwInput" type="password" placeholder="Enter password" onkeydown="if(event.key==='Enter')verifyPw('${pid}')"></div>
+      <div style="margin-top:1rem"><button class="btn" onclick="verifyPw('${pid}')">Unlock</button></div>
+    </div>`;return}
   const raw=await fetch(`/raw/${pid}`).then(r=>r.text());
   const html=hljs.highlight(raw,{language:meta.language||'plaintext'}).value;
   document.getElementById('app').innerHTML=`
     <div class="view-wrap">
       <div class="view-header">
-        <div><h2>${esc(meta.title||'Untitled')}</h2><div class="view-meta">${meta.language} · ${meta.view_count} views · ${fmtTime(meta.created_at)}</div></div>
+        <div>
+          <h2>${esc(meta.title||'Untitled')}</h2>
+          <div class="view-meta">
+            <span class="stat-badge">${langIcon(meta.language)} ${meta.language}</span>
+            <span class="stat-badge">👁 ${meta.view_count} views</span>
+            <span>${fmtTime(meta.created_at)}</span>
+          </div>
+        </div>
         <div style="display:flex;gap:.5rem">
           <button class="btn-ghost btn-sm" onclick="copyRaw('${pid}')">📋 Copy</button>
           <a class="btn-ghost btn-sm" href="/raw/${pid}" target="_blank">↗ Raw</a>
@@ -296,17 +485,17 @@ async function verifyPw(pid){
   const pw=document.getElementById('pwInput').value;
   const res=await api(`/api/paste/${pid}/verify`,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'password='+encodeURIComponent(pw)});
   if(res.ok)renderViewPage();
-  else alert('Wrong password');
+  else{toast('✗ Wrong password');document.getElementById('pwInput').value=''}
 }
 
 async function copyRaw(pid){
   const raw=await fetch('/raw/'+pid).then(r=>r.text());
-  await navigator.clipboard.writeText(raw);toast('Copied!');
+  await navigator.clipboard.writeText(raw);toast('✓ Copied to clipboard');
 }
 
 async function deletePaste(pid){
-  if(!confirm('Delete this paste?'))return;
-  await api('/api/paste/'+pid,{method:'DELETE'});showList();
+  if(!confirm('Delete this paste permanently?'))return;
+  await api('/api/paste/'+pid,{method:'DELETE'});toast('✓ Paste deleted');showList();
 }
 
 function showList(){currentView='list';render()}
